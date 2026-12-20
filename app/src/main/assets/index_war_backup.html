@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>البطل الفاتح</title>
+<script src="js/engine.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:#f1dfb4;font-family:Tahoma,Arial}
+header{background:linear-gradient(120deg,#172b35,#263d40);padding:18px;text-align:center;border-bottom:3px solid #c29b50}
+header small{color:#c4b58e;letter-spacing:2px}
+h1{color:#edc96e;margin:8px;font-size:27px}
+header p{margin:5px;color:#c9c6b5;font-size:13px}
+main{max-width:1100px;margin:auto;padding:12px}
+.panel{background:#1b2d35;border:1px solid #786541;border-radius:12px;padding:13px;margin:12px 0}
+.panel h2{font-size:17px;color:#edc96e;margin:0 0 13px}
+.resources{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.resource{background:#263d43;border-radius:9px;text-align:center;padding:12px 3px;font-size:12px}
+.resource b{display:block;color:#f1ce75;font-size:19px;margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#263d43;padding:12px 4px;text-align:center;border-radius:9px;font-size:12px}
+.stat b{display:block;font-size:21px;color:#f1ce75;margin-top:5px}
+select,button{font-family:inherit}
+select{width:100%;background:#263d43;color:#ffe5a5;border:1px solid #a98a4b;padding:13px;border-radius:8px;font-size:14px}
+.map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.region{background:#263d43;color:#f5e5bd;border:2px solid #66746a;border-radius:9px;padding:12px 5px;min-height:88px;text-align:center;font-size:13px}
+.region.selected{border:3px solid #f0ca68;background:#405044}
+.region strong{display:block;font-size:15px;margin:5px 0}
+.region small{color:#d0c5a7;font-size:11px}
+.details{line-height:1.9;font-size:13px;color:#e1d5b7}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+button.action{background:#354c40;color:#ffe4a3;border:1px solid #b39451;border-radius:8px;padding:14px 5px;font-weight:bold;font-size:13px}
+button.action:active,.region:active{background:#755d32}
+.message{background:#263d43;border-radius:8px;padding:12px;text-align:center;color:#f0d58e;font-size:13px;min-height:42px;line-height:1.7}
+.history{font-size:12px;line-height:2;color:#cfc5a9;padding-right:20px}
+.footer{text-align:center;color:#948d79;font-size:11px;padding:18px}
+@media(min-width:650px){
+.map{grid-template-columns:repeat(4,minmax(0,1fr))}
+.actions{grid-template-columns:repeat(4,1fr)}
+.resources{gap:12px}
+main{padding:20px}
+}
+</style>
+</head>
+<body>
+<header>
+<small>THE GREAT CONQUEROR</small>
+<h1>🏛️ البطل الفاتح</h1>
+<p>قد إمبراطوريتك. وسّع حدودك. واكتب التاريخ.</p>
+</header>
+
+<main>
+<div class="panel">
+<h2>👑 اختر الإمبراطورية</h2>
+<select id="nationSelect" onchange="changeNation(this.value)"></select>
+</div>
+
+<div class="panel">
+<h2>💰 خزينة الإمبراطورية</h2>
+<div class="resources">
+<div class="resource">🪙 الذهب<b id="gold">0</b></div>
+<div class="resource">🌾 الغذاء<b id="food">0</b></div>
+<div class="resource">🪵 الخشب<b id="wood">0</b></div>
+<div class="resource">🪨 الحجر<b id="stone">0</b></div>
+</div>
+</div>
+
+<div class="panel">
+<h2>📊 قوة الإمبراطورية</h2>
+<div class="stats">
+<div class="stat">🏙️ المدن<b id="cities">0</b></div>
+<div class="stat">⚔️ الجيش<b id="army">0</b></div>
+<div class="stat">⏳ الدور<b id="turn">1</b></div>
+</div>
+</div>
+
+<div class="panel">
+<h2>🌍 خريطة العالم والأقاليم</h2>
+<div id="worldMap" class="map"></div>
+</div>
+
+<div class="panel">
+<h2>📍 معلومات الإقليم المختار</h2>
+<div id="regionDetails" class="details">اختر إقليماً من الخريطة.</div>
+</div>
+
+<div class="panel">
+<h2>⚒️ إدارة الإمبراطورية</h2>
+<div class="actions">
+<button class="action" onclick="recruitArmy()">⚔️ تجنيد 25 جندياً</button>
+<button class="action" onclick="buildNewCity()">🏙️ بناء مدينة</button>
+<button class="action" onclick="collectResources()">📦 تحصيل الإنتاج</button>
+<button class="action" onclick="nextTurn()">⏳ إنهاء الدور</button>
+</div>
+</div>
+
+<div class="panel">
+<h2>📜 سجل الأحداث</h2>
+<ol id="history" class="history"></ol>
+</div>
+
+<div id="message" class="message">مرحباً أيها القائد. إمبراطوريتك تنتظر أوامرك.</div>
+<div class="footer">THE GREAT CONQUEROR • النسخة التطويرية</div>
+</main>
+
+<script>
+const colors={
+rome:"#b58a45",greece:"#477caa",persia:"#8d6045",
+egypt:"#c2a34e",carthage:"#a64c42",india:"#638b55",
+china:"#b94e43"
+};
+
+const icons={
+"سهول":"🌾","غابات":"🌲","جبال":"⛰️",
+"نهر":"🌊","صحراء":"🏜️","ساحل":"⚓"
+};
+
+function getState(){
+ return GCGame.getState();
+}
+
+function nationName(id){
+ const n=GCGame.getNations().find(x=>x.id===id);
+ return n?n.name:"غير معروف";
+}
+
+function showMessage(text){
+ document.getElementById("message").textContent=text;
+}
+
+function renderNations(){
+ const select=document.getElementById("nationSelect");
+ const state=getState();
+ select.innerHTML="";
+ GCGame.getNations().forEach(n=>{
+  const option=document.createElement("option");
+  option.value=n.id;
+  option.textContent=n.name;
+  select.appendChild(option);
+ });
+ select.value=state.playerNation;
+}
+
+function renderResources(state){
+ ["gold","food","wood","stone"].forEach(key=>{
+  document.getElementById(key).textContent=state.resources[key];
+ });
+ document.getElementById("army").textContent=state.armies[state.playerNation]||0;
+ document.getElementById("cities").textContent=state.cities[state.playerNation]||0;
+ document.getElementById("turn").textContent=state.turn;
+}
+
+function renderMap(state){
+ const map=document.getElementById("worldMap");
+ map.innerHTML="";
+ state.regions.forEach(region=>{
+  const nation=state.nations.find(n=>n.id===region.owner);
+  const tile=document.createElement("button");
+  tile.className="region"+(region.id===state.selectedRegion?" selected":"");
+  tile.style.borderRight="5px solid "+(colors[region.owner]||"#777");
+  tile.innerHTML=
+   (icons[region.terrain]||"🌍")+"<strong>"+region.name+"</strong>"+
+   "<small>"+(nation?nation.name:"بلا مالك")+"</small>";
+  tile.onclick=()=>selectRegion(region.id);
+  map.appendChild(tile);
+ });
+}
+
+function renderDetails(state){
+ const region=state.regions.find(r=>r.id===state.selectedRegion);
+ const box=document.getElementById("regionDetails");
+ if(!region){box.textContent="لا يوجد إقليم مختار.";return;}
+ box.innerHTML=
+  "<b>الإقليم:</b> "+region.name+"<br>"+
+  "<b>القارة:</b> "+region.continent+"<br>"+
+  "<b>المالك:</b> "+nationName(region.owner)+"<br>"+
+  "<b>التضاريس:</b> "+region.terrain+"<br>"+
+  "<b>الذهب:</b> "+region.gold+" | "+
+  "<b>الغذاء:</b> "+region.food+"<br>"+
+  "<b>الخشب:</b> "+region.wood+" | "+
+  "<b>الحجر:</b> "+region.stone+
+  (region.capital?"<br><b>⭐ عاصمة الإمبراطورية</b>":"");
+}
+
+function renderHistory(state){
+ const list=document.getElementById("history");
+ list.innerHTML="";
+ state.history.slice(0,8).forEach(item=>{
+  const li=document.createElement("li");
+  li.textContent=item;
+  list.appendChild(li);
+ });
+}
+
+function render(){
+ const state=getState();
+ renderResources(state);
+ renderMap(state);
+ renderDetails(state);
+ renderHistory(state);
+ document.getElementById("nationSelect").value=state.playerNation;
+}
+
+function changeNation(id){
+ if(GCGame.selectNation(id)){
+  render();
+  showMessage("أصبحت قائداً لـ "+nationName(id)+".");
+ }
+}
+
+function selectRegion(id){
+ GCGame.selectRegion(id);
+ render();
+ const region=GCGame.getRegion(id);
+ showMessage("تم اختيار إقليم "+region.name+".");
+}
+
+function recruitArmy(){
+ const result=GCGame.recruit(25);
+ showMessage(result.message);
+ render();
+}
+
+function buildNewCity(){
+ const state=getState();
+ const result=GCGame.buildCity(state.selectedRegion);
+ showMessage(result.message);
+ render();
+}
+
+function collectResources(){
+ GCGame.collectIncome();
+ render();
+ showMessage("تم تحصيل إنتاج جميع أقاليمك.");
+}
+
+function nextTurn(){
+ GCGame.endTurn();
+ render();
+ showMessage("انتهى الدور وبدأ الدور الجديد. تحركت الإمبراطوريات المنافسة.");
+}
+
+renderNations();
+render();
+</script>
+</body>
+</html>

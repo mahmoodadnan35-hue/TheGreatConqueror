@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>البطل الفاتح</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101923;color:#f3dfad;font-family:Tahoma,Arial}
+header{background:#172c35;padding:12px;text-align:center;border-bottom:2px solid #b9954d}
+h1{margin:5px;color:#e7c36d;font-size:25px}
+header small{color:#b7c4b8}
+.resources{display:flex;justify-content:space-around;flex-wrap:wrap;background:#20343a;padding:12px;gap:10px}
+.resource{font-size:14px}
+main{padding:12px}
+.section-title{color:#e8c878;margin:12px 0}
+.map{height:260px;border:3px solid #a98a4b;border-radius:12px;overflow:hidden;position:relative;background:linear-gradient(135deg,#527d4b,#77934e 45%,#476c49);display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr)}
+.land{border:1px solid #ffffff25;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:25px;background:#ffffff08}
+.land small{font-size:11px;color:#fff}
+.city{background:#d0a44b;color:#18251d;border:2px solid #fff}
+.enemy{background:#843d36}
+.panel{background:#1b303a;border:1px solid #806c43;border-radius:10px;padding:12px;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stat{background:#263e46;border-radius:8px;padding:12px 4px;font-size:13px}
+.stat b{display:block;font-size:20px;color:#eac66f;margin-top:5px}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{border:1px solid #c29b4f;border-radius:8px;background:#354d45;color:#ffe3a0;padding:12px 4px;font-weight:bold;font-size:13px}
+button:active{background:#a77d35}
+.message{text-align:center;color:#d8c99c;font-size:13px;min-height:25px;margin-top:12px}
+@media(min-width:700px){main{max-width:950px;margin:auto}.map{height:340px}.actions{grid-template-columns:repeat(6,1fr)}}
+</style>
+<script src="js/engine.js"></script>
+</head>
+<body>
+<header>
+<small>THE GREAT CONQUEROR</small>
+<h1>🏛️ البطل الفاتح</h1>
+<div>ابنِ إمبراطوريتك واكتب تاريخك</div>
+</header>
+
+<div class="resources">
+<div class="resource">🪙 الذهب: <b id="gold">500</b></div>
+<div class="resource">🌾 الغذاء: <b id="food">300</b></div>
+<div class="resource">🪵 الخشب: <b id="wood">200</b></div>
+<div class="resource">🪨 الحجر: <b id="stone">150</b></div>
+</div>
+
+<main>
+<h3 class="section-title">🗺️ خريطة أراضي الإمبراطورية</h3>
+<div class="map">
+<div class="land">🌲<small>غابة</small></div>
+<div class="land">⛰️<small>جبال</small></div>
+<div class="land enemy">⚔️<small>أرض مجهولة</small></div>
+<div class="land">🌾<small>سهول</small></div>
+<div class="land">🏕️<small>قرية</small></div>
+<div class="land city">🏰<small>العاصمة</small></div>
+<div class="land">🌳<small>غابة</small></div>
+<div class="land enemy">🛡️<small>حدود معادية</small></div>
+<div class="land">🌊<small>نهر</small></div>
+<div class="land">🌾<small>مزارع</small></div>
+<div class="land">⛰️<small>جبال</small></div>
+<div class="land">🌲<small>غابة</small></div>
+</div>
+
+<div class="panel">
+<h3 class="section-title">👑 إمبراطوريتي</h3>
+<div class="stats">
+<div class="stat">🏙️ المدن<b id="cities">1</b></div>
+<div class="stat">⚔️ الجنود<b id="army">100</b></div>
+<div class="stat">👥 السكان<b id="people">1000</b></div>
+</div>
+</div>
+
+<div class="panel">
+<h3 class="section-title">⚒️ إدارة المملكة</h3>
+<div class="actions">
+<button onclick="buildFarm()">🌾 بناء مزرعة</button>
+<button onclick="buildMine()">⛏️ منجم</button>
+<button onclick="recruit()">⚔️ تجنيد</button>
+<button onclick="explore()">🧭 استكشاف</button>
+<button onclick="collect()">📦 جباية</button>
+<button onclick="endTurn()">⏳ إنهاء الدور</button>
+</div>
+<div class="message" id="message">مرحباً أيها القائد! إمبراطوريتك تنتظر أوامرك.</div>
+</div>
+</main>
+
+<script>
+let gold=500,food=300,wood=200,stone=150;
+let army=100,cities=1,people=1000,turn=1;
+function saveGame(){
+  const data={gold,food,wood,stone,army,cities,people,turn};
+  localStorage.setItem('greatConquerorSave',JSON.stringify(data));
+}
+function loadGame(){
+  const saved=localStorage.getItem('greatConquerorSave');
+  if(!saved)return;
+  try{
+    const data=JSON.parse(saved);
+    for(const key of ['gold','food','wood','stone','army','cities','people','turn']){
+      if(Number.isFinite(data[key])) window[key]=data[key];
+    }
+    gold=Number.isFinite(data.gold)?data.gold:gold;
+    food=Number.isFinite(data.food)?data.food:food;
+    wood=Number.isFinite(data.wood)?data.wood:wood;
+    stone=Number.isFinite(data.stone)?data.stone:stone;
+    army=Number.isFinite(data.army)?data.army:army;
+    cities=Number.isFinite(data.cities)?data.cities:cities;
+    people=Number.isFinite(data.people)?data.people:people;
+    turn=Number.isFinite(data.turn)?data.turn:turn;
+  }catch(e){console.log('Save load error',e);}
+}
+function update(){
+document.getElementById('gold').textContent=gold;
+document.getElementById('food').textContent=food;
+document.getElementById('wood').textContent=wood;
+document.getElementById('stone').textContent=stone;
+document.getElementById('army').textContent=army;
+document.getElementById('cities').textContent=cities;
+document.getElementById('people').textContent=people;
+ saveGame();
+}
+function msg(t){document.getElementById('message').textContent=t}
+function buildFarm(){
+if(wood>=50&&gold>=50){wood-=50;gold-=50;msg('تم بناء مزرعة! سيزداد الغذاء في نهاية كل دور.');update()}
+else msg('لا توجد موارد كافية لبناء المزرعة.');
+}
+function buildMine(){
+if(wood>=40&&stone>=40){wood-=40;stone-=40;msg('تم إنشاء منجم جديد!');update()}
+else msg('تحتاج إلى 40 خشباً و40 حجراً.');
+}
+function recruit(){
+if(gold>=100&&food>=50){gold-=100;food-=50;army+=50;msg('تم تجنيد 50 جندياً جديداً!');update()}
+else msg('الموارد غير كافية للتجنيد.');
+}
+function explore(){
+if(gold>=50){gold-=50;msg('انطلقت بعثة الاستكشاف نحو الأراضي المجهولة!');update()}
+else msg('تحتاج إلى 50 ذهباً للاستكشاف.');
+}
+function collect(){
+gold+=100;food+=50;msg('تم جمع الضرائب والمحاصيل من أراضي المملكة.');
+update();
+}
+function endTurn(){
+turn++;gold+=50;food+=40;people+=10;
+msg('انتهى الدور '+(turn-1)+'. دخلت المملكة الدور '+turn+'.');
+update();
+}
+loadGame();
+update();
+</script>
+</body>
+</html>
